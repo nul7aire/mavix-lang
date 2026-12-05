@@ -67,9 +67,11 @@ pub enum TokenType {
     Eof,
 }
 
+
+// Implement Display for TokenType to allow easy printing of token types
 impl std::fmt::Display for TokenType {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{:?}", self)
+        write!(f, "{:?}", self)     // write the debug representation of the enum variant
     }
 }
 

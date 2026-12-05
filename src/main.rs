@@ -1,3 +1,6 @@
+mod scanner;
+use crate::scanner::*;
+
 use std::env;
 use std::fs;
 use std::io::{self, Write};
@@ -49,15 +52,23 @@ fn run_prompt() -> Result<(), String> {
         print!("mavix > ");
 
         // flush stdout to ensure the prompt appears immediately
-        io::stdout().flush().unwrap();
+        match io::stdout().flush() {
+            Ok(_) => (),
+            Err(_) => return Err("Could not flush stdout".to_string()),
+        };
 
         // resets to empty after each iteration
         buffer.clear();
 
         // read the line from stdin into the buffer
         match io::stdin().read_line(&mut buffer) {
-            Ok(_) => (),
-            Err(_) => return Err(format!("Cannot read file.")),
+            Ok(n) => {
+                // exit after pressing enter
+                if n <= 1 {
+                    return Ok(());
+                }
+            }
+            Err(_) => return Err(format!("Couldn't read line.")),
         };
 
         // strip trailing newline from input
@@ -77,6 +88,13 @@ fn run_prompt() -> Result<(), String> {
 }
 
 fn run(contents: &str) -> Result<(), String> {
-    println!("{}", contents);
+    let scanner = Scanner::new(contents);
+    let tokens = scanner.scan_tokens()?;
+
+    // for now, just print the tokens.
+    for token in tokens {
+        println!("{:#?}", token);
+    }
+
     Ok(())
 }

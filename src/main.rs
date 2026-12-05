@@ -1,7 +1,6 @@
 use std::env;
 use std::fs;
-use std::io;
-use std::io::Write;
+use std::io::{self, Write};
 use std::process;
 
 fn main() {
@@ -52,19 +51,32 @@ fn run_prompt() -> Result<(), String> {
         // flush stdout to ensure the prompt appears immediately
         io::stdout().flush().unwrap();
 
+        // resets to empty after each iteration
+        buffer.clear();
+
         // read the line from stdin into the buffer
         match io::stdin().read_line(&mut buffer) {
             Ok(_) => (),
             Err(_) => return Err(format!("Cannot read file.")),
         };
 
-        match run(&buffer) {
+        // strip trailing newline from input
+        let input = buffer.trim_end();
+
+        // skip empty input (pressing enter)
+        if input.is_empty() {
+            continue;
+        }
+
+        match run(&input) {
             Ok(_) => (),
             Err(e) => return Err(format!("{}", e)),
         }
+        /* println!("{}", buffer); */
     }
 }
 
 fn run(contents: &str) -> Result<(), String> {
-    return Err("Not implemented.".to_string());
+    println!("{}", contents);
+    Ok(())
 }

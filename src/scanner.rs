@@ -1,8 +1,14 @@
-pub struct Scanner {}
+pub struct Scanner<'a> {
+    source: &'a str,
+    tokens: Vec<Token>,
+}
 
-impl Scanner {
-    pub fn new(_source: &str) -> Self {
-        Self {}
+impl<'a> Scanner<'a> {
+    pub fn new(source: &'a str) -> Self {
+        Self {
+            source: source,
+            tokens: vec![],
+        }
     }
 
     pub fn scan_tokens(&self) -> Result<Vec<Token>, String> {

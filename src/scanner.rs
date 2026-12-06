@@ -19,10 +19,15 @@ impl<'a> Scanner<'a> {
 
     // scan way through the source, adding tokens until it runs out of chars
     pub fn scan_tokens(&mut self) -> Result<Vec<Token>, String> {
+        let mut errors = vec![];
+
         while !self.is_at_end() {
             // we are at the beginning of the next lexeme.
             self.start = self.current;
-            self.scan_token()?;
+            match self.scan_token() {
+                Ok(_) => (),
+                Err(msg) => errors.push(msg),
+            };
         }
 
         self.tokens.push(Token {
@@ -32,12 +37,18 @@ impl<'a> Scanner<'a> {
             line: self.line,
         });
 
-        Ok(self.tokens.clone())
-    }
+        // returning all error messages
+        if errors.len() > 0 {
+            let mut joined = "".to_string();
+            let _ = errors.iter().map(|msg| {
+                joined.push_str(&msg);
+                joined.push_str(&msg);
+            });
 
-    // check for Eof
-    fn is_at_end(&self) -> bool {
-        self.current >= self.source.len()
+            return Err(joined);
+        }
+
+        Ok(self.tokens.clone())
     }
 
     fn scan_token(&mut self) -> Result<(), String> {
@@ -56,10 +67,15 @@ impl<'a> Scanner<'a> {
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
 
-            _ => return Err(format!("Unrecognized char: {}", c)),
+            _ => return Err(format!("Unrecognized char at line {} : {}", self.line, c)),
         };
 
         Ok(())
+    }
+
+    // check for Eof
+    fn is_at_end(&self) -> bool {
+        self.current >= self.source.len()
     }
 
     // Consume and return the character at the current source position.
@@ -71,8 +87,13 @@ impl<'a> Scanner<'a> {
     }
 
     fn add_token(&mut self, token_type: TokenType) {
+        self.add_token_literal(token_type, None);
+    }
+
+    fn add_token_literal(&mut self, token_type: TokenType, literal: Option<LiteralValue>) {
         let text = self.source[self.start..self.current].to_string();
-        self.tokens.push(Token::new(token_type, text, None, self.line));
+        self.tokens
+            .push(Token::new(token_type, text, literal, self.line));
     }
 }
 

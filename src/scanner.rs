@@ -1,6 +1,9 @@
 pub struct Scanner<'a> {
     source: &'a str,
     tokens: Vec<Token>,
+    start: usize,
+    current: usize,
+    line: usize,
 }
 
 impl<'a> Scanner<'a> {
@@ -8,15 +11,41 @@ impl<'a> Scanner<'a> {
         Self {
             source: source,
             tokens: vec![],
+            start: 0,
+            current: 0,
+            line: 1,
         }
     }
 
-    pub fn scan_tokens(&self) -> Result<Vec<Token>, String> {
+    // scan way through the source, adding tokens until it runs out of chars
+    pub fn scan_tokens(&mut self) -> Result<Vec<Token>, String> {
+        while !self.is_at_end() {
+            // we are at the beginning of the next lexeme.
+            self.start = self.current;
+            self.scan_token()?;
+        }
+
+        self.tokens.push(Token {
+            token_type: TokenType::Eof,
+            lexeme: "".to_string(),
+            literal: None,
+            line: self.line,
+        });
+
+        Ok(self.tokens.clone())
+    }
+
+    // check for Eof
+    fn is_at_end(&self) -> bool {
+        self.current >= self.source.len()
+    }
+
+    fn scan_token(self: &mut Self) -> Result<Token, String> {
         todo!()
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum TokenType {
     // Single-character tokens.
     LeftParen,
@@ -67,15 +96,14 @@ pub enum TokenType {
     Eof,
 }
 
-
 // Implement Display for TokenType to allow easy printing of token types
 impl std::fmt::Display for TokenType {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{:?}", self)     // write the debug representation of the enum variant
+        write!(f, "{:?}", self) // write the debug representation of the enum variant
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum LiteralValue {
     IntValue(i64),
     FValue(f64),
@@ -83,12 +111,12 @@ pub enum LiteralValue {
     IdentifierVal(String),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Token {
     token_type: TokenType,
     lexeme: String,
     literal: Option<LiteralValue>,
-    line: u64,
+    line: usize,
 }
 
 impl Token {
@@ -96,7 +124,7 @@ impl Token {
         token_type: TokenType,
         lexeme: String,
         literal: Option<LiteralValue>,
-        line: u64,
+        line: usize,
     ) -> Self {
         Self {
             token_type,

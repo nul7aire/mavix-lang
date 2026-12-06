@@ -3,7 +3,7 @@ pub struct Scanner<'a> {
     tokens: Vec<Token>,
     start: usize,
     current: usize,
-    line: usize,
+    line: u64,
 }
 
 impl<'a> Scanner<'a> {
@@ -40,8 +40,39 @@ impl<'a> Scanner<'a> {
         self.current >= self.source.len()
     }
 
-    fn scan_token(self: &mut Self) -> Result<Token, String> {
-        todo!()
+    fn scan_token(&mut self) -> Result<(), String> {
+        let c = self.advance();
+
+        // consume the next character
+        match c {
+            '(' => self.add_token(TokenType::LeftParen),
+            ')' => self.add_token(TokenType::RightParen),
+            '{' => self.add_token(TokenType::LeftBrace),
+            '}' => self.add_token(TokenType::RightBrace),
+            ',' => self.add_token(TokenType::Comma),
+            '.' => self.add_token(TokenType::Dot),
+            '-' => self.add_token(TokenType::Minus),
+            '+' => self.add_token(TokenType::Plus),
+            ';' => self.add_token(TokenType::Semicolon),
+            '*' => self.add_token(TokenType::Star),
+
+            _ => return Err(format!("Unrecognized char: {}", c)),
+        };
+
+        Ok(())
+    }
+
+    // Consume and return the character at the current source position.
+    fn advance(&mut self) -> char {
+        let c = self.source.as_bytes()[self.current] as char;
+        self.current += 1;
+
+        c
+    }
+
+    fn add_token(&mut self, token_type: TokenType) {
+        let text = self.source[self.start..self.current].to_string();
+        self.tokens.push(Token::new(token_type, text, None, self.line));
     }
 }
 
@@ -58,7 +89,7 @@ pub enum TokenType {
     Plus,
     Semicolon,
     Slash,
-    Start,
+    Star,
 
     // One or two character tokens.
     Bang,
@@ -116,7 +147,7 @@ pub struct Token {
     token_type: TokenType,
     lexeme: String,
     literal: Option<LiteralValue>,
-    line: usize,
+    line: u64,
 }
 
 impl Token {
@@ -124,7 +155,7 @@ impl Token {
         token_type: TokenType,
         lexeme: String,
         literal: Option<LiteralValue>,
-        line: usize,
+        line: u64,
     ) -> Self {
         Self {
             token_type,

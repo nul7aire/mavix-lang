@@ -1,9 +1,10 @@
+// Converts source text into a sequence of tokens.
 pub struct Scanner<'a> {
-    source: &'a str,
-    tokens: Vec<Token>,
-    start: usize,
-    current: usize,
-    line: u64,
+    source: &'a str,    // the source text being scanned.
+    pub tokens: Vec<Token>, // tokens collected during scanning.
+    start: usize,       // the offset at the beginning of the current lexeme.
+    current: usize,     // the offset of the next character to scan.
+    line: u64,          // the source line containing the current lexeme.
 }
 
 impl<'a> Scanner<'a> {
@@ -42,7 +43,7 @@ impl<'a> Scanner<'a> {
             let mut joined = "".to_string();
             let _ = errors.iter().map(|msg| {
                 joined.push_str(&msg);
-                joined.push_str(&msg);
+                joined.push_str("\n");
             });
 
             return Err(joined);
@@ -66,11 +67,77 @@ impl<'a> Scanner<'a> {
             '+' => self.add_token(TokenType::Plus),
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
+            '!' => {
+                let token = if self.char_match('=') {
+                    TokenType::BangEqual
+                } else {
+                    TokenType::Bang
+                };
+                self.add_token(token);
+            }
+            '=' => {
+                let token = if self.char_match('=') {
+                    TokenType::EqualEqual
+                } else {
+                    TokenType::Equal
+                };
+                self.add_token(token);
+            }
+            '<' => {
+                let token = if self.char_match('=') {
+                    TokenType::LessEqual
+                } else {
+                    TokenType::Less
+                };
+                self.add_token(token);
+            }
+            '>' => {
+                let token = if self.char_match('=') {
+                    TokenType::GreaterEqual
+                } else {
+                    TokenType::Greater
+                };
+                self.add_token(token);
+            }
+            '/' => {
+                if self.char_match('/') {
+                    loop {
+                        if self.peek() == '\n' || self.is_at_end() {
+                            break;
+                        }
+                        self.advance();
+                    }
+                } else {
+                    self.add_token(TokenType::Slash);
+                }
+            }
+            // ignore unwanted chars
+            ' ' | '\r' | '\t' => {}
+            '\n' => self.line += 1,
 
             _ => return Err(format!("Unrecognized char at line {} : {}", self.line, c)),
         };
 
         Ok(())
+    }
+
+    fn peek(&self) -> char {
+        if self.is_at_end() {
+            return '\0';
+        }
+        self.source.as_bytes()[self.current] as char
+    }
+
+    fn char_match(&mut self, c: char) -> bool {
+        if self.is_at_end() {
+            return false;
+        }
+        if self.source.as_bytes()[self.current] as char != c {
+            return false;
+        } else {
+            self.current += 1;
+            return true;
+        }
     }
 
     // check for Eof
@@ -97,7 +164,7 @@ impl<'a> Scanner<'a> {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
     // Single-character tokens.
     LeftParen,
@@ -165,7 +232,7 @@ pub enum LiteralValue {
 
 #[derive(Debug, Clone)]
 pub struct Token {
-    token_type: TokenType,
+    pub token_type: TokenType,
     lexeme: String,
     literal: Option<LiteralValue>,
     line: u64,

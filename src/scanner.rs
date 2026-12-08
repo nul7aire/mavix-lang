@@ -41,10 +41,10 @@ impl<'a> Scanner<'a> {
         // returning all error messages
         if errors.len() > 0 {
             let mut joined = "".to_string();
-            let _ = errors.iter().map(|msg| {
-                joined.push_str(&msg);
+            for error in errors {
+                joined.push_str(&error);
                 joined.push_str("\n");
-            });
+            }
 
             return Err(joined);
         }
@@ -148,14 +148,14 @@ impl<'a> Scanner<'a> {
         if self.is_at_end() {
             return '\0';
         }
-        self.source.as_bytes()[self.current] as char
+        self.source.chars().nth(self.current).unwrap()
     }
 
     fn char_match(&mut self, c: char) -> bool {
         if self.is_at_end() {
             return false;
         }
-        if self.source.as_bytes()[self.current] as char != c {
+        if self.source.chars().nth(self.current).unwrap() != c {
             return false;
         } else {
             self.current += 1;
@@ -170,7 +170,7 @@ impl<'a> Scanner<'a> {
 
     // Consume and return the character at the current source position.
     fn advance(&mut self) -> char {
-        let c = self.source.as_bytes()[self.current] as char;
+        let c = self.source.chars().nth(self.current).unwrap();
         self.current += 1;
 
         c

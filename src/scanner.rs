@@ -1,10 +1,16 @@
 // Converts source text into a sequence of tokens.
+
+fn is_digit(ch: char) -> bool {
+    ch as u8 >= '0' as u8 && ch as u8 <= '9' as u8
+}
+
 pub struct Scanner<'a> {
-    source: &'a str,        // the source text being scanned.
-    pub tokens: Vec<Token>, // tokens collected during scanning.
-    start: usize,           // the offset at the beginning of the current lexeme.
-    current: usize,         // the offset of the next character to scan.
-    line: u64,              // the source line containing the current lexeme.
+    source: &'a str,
+    pub tokens: Vec<Token>,
+    start: usize, // the offset at the beginning of the current lexeme.
+    // TODO: Use byte offsets consistently; advance currently counts chars, but slicing uses bytes.
+    current: usize,
+    line: u64,
 }
 
 impl<'a> Scanner<'a> {
@@ -18,7 +24,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    // scan way through the source, adding tokens until it runs out of chars
+    /// scan way through the source, adding tokens until it runs out of chars
     pub fn scan_tokens(&mut self) -> Result<Vec<Token>, String> {
         let mut errors = vec![];
 
@@ -116,8 +122,37 @@ impl<'a> Scanner<'a> {
             '\n' => self.line += 1,
             '"' => self.string()?,
 
-            _ => return Err(format!("Unrecognized char at line {} : {}", self.line, c)),
+            ch => {
+                if is_digit(ch) {
+                    self.number()?;
+                } else {
+                    return Err(format!("Unrecognized char at line {} : {}", self.line, c));
+                }
+            }
         };
+
+        Ok(())
+    }
+
+    fn number(&mut self) -> Result<(), String> {
+        while is_digit(self.peek()) {
+            self.advance();
+        }
+
+        // look for the fractional part
+        if self.peek() == '.' && is_digit(self.peek_next()) {
+            // consume the "."
+            self.advance();
+        }
+
+        let substring = &self.source[self.start..self.current];
+        let value = substring.parse::<f64>();
+        match value {
+            Ok(value) => {
+                self.add_token_literal(TokenType::Number, Some(LiteralValue::FValue(value)))
+            }
+            Err(_) => return Err(format!("Could not parse number: {}", substring)),
+        }
 
         Ok(())
     }
@@ -151,6 +186,14 @@ impl<'a> Scanner<'a> {
         self.source.chars().nth(self.current).unwrap()
     }
 
+    fn peek_next(&self) -> char {
+        if self.current + 1 >= self.source.len() {
+            return '\0';
+        }
+
+        self.source.chars().nth(self.current + 1).unwrap()
+    }
+
     fn char_match(&mut self, c: char) -> bool {
         if self.is_at_end() {
             return false;
@@ -163,12 +206,12 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    // check for Eof
+    /// check for Eof
     fn is_at_end(&self) -> bool {
         self.current >= self.source.len()
     }
 
-    // Consume and return the character at the current source position.
+    /// Consume and return the character at the current source position.
     fn advance(&mut self) -> char {
         let c = self.source.chars().nth(self.current).unwrap();
         self.current += 1;

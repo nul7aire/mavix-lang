@@ -1,10 +1,10 @@
 // Converts source text into a sequence of tokens.
 pub struct Scanner<'a> {
-    source: &'a str,    // the source text being scanned.
+    source: &'a str,        // the source text being scanned.
     pub tokens: Vec<Token>, // tokens collected during scanning.
-    start: usize,       // the offset at the beginning of the current lexeme.
-    current: usize,     // the offset of the next character to scan.
-    line: u64,          // the source line containing the current lexeme.
+    start: usize,           // the offset at the beginning of the current lexeme.
+    current: usize,         // the offset of the next character to scan.
+    line: u64,              // the source line containing the current lexeme.
 }
 
 impl<'a> Scanner<'a> {
@@ -114,9 +114,32 @@ impl<'a> Scanner<'a> {
             // ignore unwanted chars
             ' ' | '\r' | '\t' => {}
             '\n' => self.line += 1,
+            '"' => self.string()?,
 
             _ => return Err(format!("Unrecognized char at line {} : {}", self.line, c)),
         };
+
+        Ok(())
+    }
+
+    fn string(&mut self) -> Result<(), String> {
+        while self.peek() != '"' && !self.is_at_end() {
+            if self.advance() == '\n' {
+                self.line += 1;
+            }
+        }
+
+        if self.is_at_end() {
+            return Err("Unterminated string.".to_string());
+        }
+
+        // the closing "
+        self.advance();
+
+        // trim the surrounding quotes
+        let value = self.source[self.start + 1..self.current - 1].to_string();
+
+        self.add_token_literal(TokenType::StringLit, Some(LiteralValue::StringValue(value)));
 
         Ok(())
     }
@@ -191,7 +214,7 @@ pub enum TokenType {
 
     // Literals.
     Identifier,
-    String,
+    StringLit,
     Number,
 
     // Keywords.
@@ -233,9 +256,9 @@ pub enum LiteralValue {
 #[derive(Debug, Clone)]
 pub struct Token {
     pub token_type: TokenType,
-    lexeme: String,
-    literal: Option<LiteralValue>,
-    line: u64,
+    pub lexeme: String,
+    pub literal: Option<LiteralValue>,
+    pub line: u64,
 }
 
 impl Token {

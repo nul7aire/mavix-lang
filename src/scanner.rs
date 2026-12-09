@@ -1,7 +1,39 @@
 // Converts source text into a sequence of tokens.
+use TokenType::*;
+use std::collections::HashMap;
 
 fn is_digit(ch: char) -> bool {
     ch as u8 >= '0' as u8 && ch as u8 <= '9' as u8
+}
+
+fn is_alpha(ch: char) -> bool {
+    let uch = ch as u8;
+    (uch >= 'a' as u8 && uch <= 'z' as u8) || (uch >= 'A' as u8 && uch <= 'Z' as u8) || (ch == '_')
+}
+
+fn is_alpha_numeric(ch: char) -> bool {
+    is_alpha(ch) || is_digit(ch)
+}
+
+fn get_keywords_hashmap() -> HashMap<&'static str, TokenType> {
+    HashMap::from([
+        ("and", And),
+        ("class", Class),
+        ("else", Else),
+        ("false", False),
+        ("for", For),
+        ("fun", Fun),
+        ("if", If),
+        ("nil", Nil),
+        ("or", Or),
+        ("print", Print),
+        ("return", Return),
+        ("super", Super),
+        ("this", This),
+        ("true", True),
+        ("var", Var),
+        ("while", While),
+    ])
 }
 
 pub struct Scanner<'a> {
@@ -11,6 +43,8 @@ pub struct Scanner<'a> {
     // TODO: Use byte offsets consistently; advance currently counts chars, but slicing uses bytes.
     current: usize,
     line: u64,
+
+    keywords: HashMap<&'a str, TokenType>,
 }
 
 impl<'a> Scanner<'a> {
@@ -21,6 +55,7 @@ impl<'a> Scanner<'a> {
             start: 0,
             current: 0,
             line: 1,
+            keywords: get_keywords_hashmap(),
         }
     }
 
@@ -125,6 +160,8 @@ impl<'a> Scanner<'a> {
             ch => {
                 if is_digit(ch) {
                     self.number()?;
+                } else if is_alpha(ch) {
+                    self.identifier();
                 } else {
                     return Err(format!("Unrecognized char at line {} : {}", self.line, c));
                 }
@@ -132,6 +169,18 @@ impl<'a> Scanner<'a> {
         };
 
         Ok(())
+    }
+
+    fn identifier(&mut self) {
+        while is_alpha_numeric(self.peek()) {
+            self.advance();
+        }
+
+        let substring = &self.source[self.start..self.current];
+        if let Some(t_type) = self.keywords.get(substring) {
+            self.add_token(t_type.clone());
+        }
+        self.add_token(Identifier);
     }
 
     fn number(&mut self) -> Result<(), String> {

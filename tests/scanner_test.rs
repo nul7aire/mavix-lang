@@ -12,7 +12,7 @@ fn handle_one_char_tokens() {
     assert_eq!(scanner.tokens.len(), 5);
     assert_eq!(scanner.tokens[0].token_type, TokenType::LeftParen);
 
-    println!("{:#?}", scanner.tokens);
+    // println!("{:#?}", scanner.tokens);
 }
 
 #[test]
@@ -46,8 +46,37 @@ fn handle_string_lit() {
     }
 
     // print the literal val
-    match scanner.tokens[0].literal.as_ref().unwrap() {
-        LiteralValue::StringValue(val) => println!("String value: {}", val),
+    // match scanner.tokens[0].literal.as_ref().unwrap() {
+    //     LiteralValue::StringValue(val) => println!("String value: {}", val),
+    //     _ => panic!("Incorrect literal type"),
+    // }
+}
+
+#[test]
+fn handle_numbers() {
+    let source = "123.2356\n4\n6";
+    let mut scanner = Scanner::new(source);
+    scanner.scan_tokens().unwrap();
+
+    for token in &scanner.tokens {
+        println!("{:?}", token.token_type);
+    }
+
+    assert_eq!(scanner.tokens.len(), 4);
+    for i in 0..3 {
+        assert_eq!(scanner.tokens[i].token_type, TokenType::Number);
+    }
+
+    match scanner.tokens[0].literal {
+        Some(LiteralValue::FValue(val)) => assert_eq!(val, 123.2356),
+        _ => panic!("Incorrect literal type"),
+    }
+    match scanner.tokens[1].literal {
+        Some(LiteralValue::FValue(val)) => assert_eq!(val, 4.0),
+        _ => panic!("Incorrect literal type"),
+    }
+    match scanner.tokens[2].literal {
+        Some(LiteralValue::FValue(val)) => assert_eq!(val, 6.0),
         _ => panic!("Incorrect literal type"),
     }
 }

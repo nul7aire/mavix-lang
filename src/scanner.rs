@@ -143,6 +143,10 @@ impl<'a> Scanner<'a> {
         if self.peek() == '.' && is_digit(self.peek_next()) {
             // consume the "."
             self.advance();
+
+            while is_digit(self.peek()) {
+                self.advance();
+            }
         }
 
         let substring = &self.source[self.start..self.current];

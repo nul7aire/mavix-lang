@@ -177,10 +177,8 @@ impl<'a> Scanner<'a> {
         }
 
         let substring = &self.source[self.start..self.current];
-        if let Some(t_type) = self.keywords.get(substring) {
-            self.add_token(*t_type);
-        }
-        self.add_token(Identifier);
+        let token_type = self.keywords.get(substring).copied().unwrap_or(Identifier);
+        self.add_token(token_type);
     }
 
     fn number(&mut self) -> Result<(), String> {

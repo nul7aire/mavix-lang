@@ -178,7 +178,7 @@ impl<'a> Scanner<'a> {
 
         let substring = &self.source[self.start..self.current];
         if let Some(t_type) = self.keywords.get(substring) {
-            self.add_token(t_type.clone());
+            self.add_token(*t_type);
         }
         self.add_token(Identifier);
     }
@@ -283,7 +283,7 @@ impl<'a> Scanner<'a> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TokenType {
     // Single-character tokens.
     LeftParen,

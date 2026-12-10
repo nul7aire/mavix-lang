@@ -80,3 +80,47 @@ fn handle_numbers() {
         _ => panic!("Incorrect literal type"),
     }
 }
+
+#[test]
+fn get_identifier() {
+    let source = "this_is_a_test = 32;";
+    let mut scanner = Scanner::new(source);
+    scanner.scan_tokens().unwrap();
+
+    for token in &scanner.tokens {
+        println!("{:?}", token.token_type);
+    }
+    assert_eq!(scanner.tokens.len(), 5);
+
+    assert_eq!(scanner.tokens[0].token_type, TokenType::Identifier);
+    assert_eq!(scanner.tokens[1].token_type, TokenType::Equal);
+    assert_eq!(scanner.tokens[2].token_type, TokenType::Number);
+    assert_eq!(scanner.tokens[3].token_type, TokenType::Semicolon);
+    assert_eq!(scanner.tokens[4].token_type, TokenType::Eof);
+}
+
+#[test]
+fn get_keywords() {
+    let source = "var this_is_var = 12;\nwhile true { print 3 };";
+    let mut scanner = Scanner::new(source);
+    scanner.scan_tokens().unwrap();
+
+    for token in &scanner.tokens {
+        println!("{:?}", token.token_type);
+    }
+
+    assert_eq!(scanner.tokens.len(), 13);
+    assert_eq!(scanner.tokens[0].token_type, TokenType::Var);
+    assert_eq!(scanner.tokens[1].token_type, TokenType::Identifier);
+    assert_eq!(scanner.tokens[2].token_type, TokenType::Equal);
+    assert_eq!(scanner.tokens[3].token_type, TokenType::Number);
+    assert_eq!(scanner.tokens[4].token_type, TokenType::Semicolon);
+    assert_eq!(scanner.tokens[5].token_type, TokenType::While);
+    assert_eq!(scanner.tokens[6].token_type, TokenType::True);
+    assert_eq!(scanner.tokens[7].token_type, TokenType::LeftBrace);
+    assert_eq!(scanner.tokens[8].token_type, TokenType::Print);
+    assert_eq!(scanner.tokens[9].token_type, TokenType::Number);
+    assert_eq!(scanner.tokens[10].token_type, TokenType::RightBrace);
+    assert_eq!(scanner.tokens[11].token_type, TokenType::Semicolon);
+    assert_eq!(scanner.tokens[12].token_type, TokenType::Eof);
+}

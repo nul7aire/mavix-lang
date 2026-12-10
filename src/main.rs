@@ -93,7 +93,7 @@ fn run(contents: &str) -> Result<(), String> {
 
     // for now, just print the tokens.
     for token in tokens {
-        println!("{:#?}", token);
+        println!("{:#?}", token.token_type);
     }
 
     Ok(())

@@ -1,4 +1,5 @@
 // Converts source text into a sequence of tokens.
+use LiteralValue::*;
 use TokenType::*;
 use std::collections::HashMap;
 
@@ -98,45 +99,45 @@ impl<'a> Scanner<'a> {
 
         // consume the next character
         match c {
-            '(' => self.add_token(TokenType::LeftParen),
-            ')' => self.add_token(TokenType::RightParen),
-            '{' => self.add_token(TokenType::LeftBrace),
-            '}' => self.add_token(TokenType::RightBrace),
-            ',' => self.add_token(TokenType::Comma),
-            '.' => self.add_token(TokenType::Dot),
-            '-' => self.add_token(TokenType::Minus),
-            '+' => self.add_token(TokenType::Plus),
-            ';' => self.add_token(TokenType::Semicolon),
-            '*' => self.add_token(TokenType::Star),
+            '(' => self.add_token(LeftParen),
+            ')' => self.add_token(RightParen),
+            '{' => self.add_token(LeftBrace),
+            '}' => self.add_token(RightBrace),
+            ',' => self.add_token(Comma),
+            '.' => self.add_token(Dot),
+            '-' => self.add_token(Minus),
+            '+' => self.add_token(Plus),
+            ';' => self.add_token(Semicolon),
+            '*' => self.add_token(Star),
             '!' => {
                 let token = if self.char_match('=') {
-                    TokenType::BangEqual
+                    BangEqual
                 } else {
-                    TokenType::Bang
+                    Bang
                 };
                 self.add_token(token);
             }
             '=' => {
                 let token = if self.char_match('=') {
-                    TokenType::EqualEqual
+                    EqualEqual
                 } else {
-                    TokenType::Equal
+                    Equal
                 };
                 self.add_token(token);
             }
             '<' => {
                 let token = if self.char_match('=') {
-                    TokenType::LessEqual
+                    LessEqual
                 } else {
-                    TokenType::Less
+                    Less
                 };
                 self.add_token(token);
             }
             '>' => {
                 let token = if self.char_match('=') {
-                    TokenType::GreaterEqual
+                    GreaterEqual
                 } else {
-                    TokenType::Greater
+                    Greater
                 };
                 self.add_token(token);
             }
@@ -149,7 +150,7 @@ impl<'a> Scanner<'a> {
                         self.advance();
                     }
                 } else {
-                    self.add_token(TokenType::Slash);
+                    self.add_token(Slash);
                 }
             }
             // ignore unwanted chars
@@ -199,9 +200,7 @@ impl<'a> Scanner<'a> {
         let substring = &self.source[self.start..self.current];
         let value = substring.parse::<f64>();
         match value {
-            Ok(value) => {
-                self.add_token_literal(TokenType::Number, Some(LiteralValue::FValue(value)))
-            }
+            Ok(value) => self.add_token_literal(Number, Some(FValue(value))),
             Err(_) => return Err(format!("Could not parse number: {}", substring)),
         }
 
@@ -225,7 +224,7 @@ impl<'a> Scanner<'a> {
         // trim the surrounding quotes
         let value = self.source[self.start + 1..self.current - 1].to_string();
 
-        self.add_token_literal(TokenType::StringLit, Some(LiteralValue::StringValue(value)));
+        self.add_token_literal(StringLit, Some(StringValue(value)));
 
         Ok(())
     }
